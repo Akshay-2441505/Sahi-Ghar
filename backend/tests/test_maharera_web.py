@@ -138,7 +138,8 @@ def test_full_import_builds_projects_dates_and_complaints(session, tmp_path):
 def test_a_second_run_skips_certificates_and_complaint_pages_it_already_has():
     first = FakeFetcher()
     list(adapter(first).discover())
-    have = {u for u in first.requested if "project-document" in u or "view-data" in u}
+    # saved pages are known by their old address, not the www. one they are fetched from
+    have = {u.replace("//www.", "//") for u in first.requested if "project-document" in u or "view-data" in u}
     second = FakeFetcher()
     list(adapter(second, is_fresh=lambda url: url in have).discover())
     assert len(second.requested) == 37 - len(have) == 14
@@ -359,3 +360,11 @@ def test_a_builder_with_an_application_already_stored_is_not_fetched_again():
     adapter_ = adapter(fetcher, is_fresh=lambda url: "id=3&" in url)
     assert adapter_._application(_cards(3, 11), "n:acme builders", "ACME BUILDERS") is None
     assert fetcher.requested == []
+
+
+def test_pages_are_fetched_from_the_new_address_but_keep_the_old_one_as_their_identity():
+    fetcher = FakeFetcher()
+    docs = list(MahaReraWebAdapter(fetcher, ["411001"], max_list_pages=1, max_promoter_pages=1).discover())
+    assert {urlparse(url).netloc for url in fetcher.requested} == {"www.maharera.maharashtra.gov.in"}
+    assert {urlparse(doc.url).netloc for doc in docs} == {"maharera.maharashtra.gov.in"}
+    assert "application" in {doc.kind for doc in docs}  # fetched by its own code path

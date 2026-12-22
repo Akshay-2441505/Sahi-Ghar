@@ -323,9 +323,8 @@ def test_crawl_karnataka_complaints_can_be_capped_and_resumed(monkeypatch, tmp_p
 def test_a_crawl_on_a_machine_without_the_stored_pages_fetches_them_again(monkeypatch, tmp_path, capsys, fake_site):
     """The weekly GitHub job shares the database but not raw_store/, which exists only where a crawl once ran."""
     setup_db(monkeypatch, tmp_path)
-    args = ["crawl", "--contact", "a@b.c", "--pincode", "411001", "--max-requests", "500"]
-    assert main([*args, "--raw-store", str(tmp_path / "raw")]) == 0
-    assert main([*args, "--raw-store", str(tmp_path / "another-machine")]) == 0
+    assert main([*CRAWL, "--raw-store", str(tmp_path / "raw")]) == 0
+    assert main([*CRAWL, "--raw-store", str(tmp_path / "another-machine")]) == 0
 
 
 @pytest.mark.parametrize("command", [["crawl", "--pincode", "411001"], ["crawl-karnataka"]])

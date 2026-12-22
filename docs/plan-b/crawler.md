@@ -65,6 +65,10 @@ Three spot-checks, by hand in a browser (not the crawler -- ordinary page loads,
 Also confirms the block on 2026-09-22 is specific to the crawler's request pattern, not a blanket IP ban:
 ordinary browsing of the same site worked normally throughout.
 
+## Rate limit on 2026-12-22
+
+MahaRERA moved to `www.maharera.maharashtra.gov.in` (old addresses redirect). The crawler now fetches from there; pages keep their old address as their identity in the database. A 20-request trial into a throwaway database, 3 seconds apart, read and parsed 13 pages correctly and was then refused with **HTTP 429 (too many requests) on request 14**, a certificate. Nothing was retried. **Do not run again before 2026-12-24, and not at 3 seconds:** that spacing is now too fast for the site. Any next try should be a small one with a much longer `--delay`, after the owner decides.
+
 ## Continuing the central Pune crawl (next run)
 
 State after runs 1-2 (2026-09-22, run 2 stopped by the block above): 2,002 projects from 778 builders; 1,247 registration + 355 extension certificates stored; 25 applications, 23 complaint pages; complaint index complete. Roughly 2,100 requests remain (certificates for the rest of the projects, applications and complaint pages for the rest of the builders). Run 3 continues central Pune (2 to 2.5 hours, laptop on and plugged in) -- not before 2026-09-23, and start with a small `--max-requests` first:

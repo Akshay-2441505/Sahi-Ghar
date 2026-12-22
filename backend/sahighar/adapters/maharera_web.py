@@ -33,7 +33,10 @@ from sahighar.adapters.polite import FetchError
 from sahighar.adapters.tabular import parse_month
 from sahighar.util import utcnow
 
+# The site moved to www. in late 2026 and redirects its old addresses there. Pages keep their old address as their
+# identity in the database (so nothing is stored twice, and source links still open); only the fetch uses the new one.
 BASE = "https://maharera.maharashtra.gov.in"
+LIVE = "https://www.maharera.maharashtra.gov.in"
 
 
 def list_url(pincode: str, page: int) -> str:
@@ -86,8 +89,11 @@ class MahaReraWebAdapter:
         self._complaint_ids: dict[str, list[str]] = {}
         self.complaint_index_complete = False  # True once the WHOLE complaint index has been read (or reused)
 
+    def _get(self, url: str):
+        return self.fetcher.get(url.replace(BASE, LIVE, 1))
+
     def _doc(self, url: str, kind: str) -> RawDoc:
-        fetched = self.fetcher.get(url)
+        fetched = self._get(url)
         return RawDoc(self.origin, kind, url, utcnow(), fetched.content_type or "text/html", fetched.data)
 
     def _optional_doc(self, url: str, kind: str) -> RawDoc | None:
@@ -139,7 +145,7 @@ class MahaReraWebAdapter:
         best = None
         for card, url in zip(candidates, urls):
             try:
-                extract = extract_application_from_html(self.fetcher.get(url).data.decode("utf-8", errors="replace"))
+                extract = extract_application_from_html(self._get(url).data.decode("utf-8", errors="replace"))
             except (FetchError, ValueError) as error:  # not found, or an unreadable layout: report it, keep crawling
                 self.skipped.append(f"{url}: {error}")
                 continue
