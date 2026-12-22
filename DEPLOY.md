@@ -47,8 +47,8 @@ Deploy in this order — each step needs something from the one before it.
 
 ## 4. Scheduled data refresh: GitHub Actions
 
-`.github/workflows/crawl.yml` runs the same weekly refresh job the project always intended (Maharashtra's 10
-covered Pune pincodes + Karnataka statewide, complaints included), skipping anything already fetched within the
+`.github/workflows/crawl.yml` refreshes Karnataka weekly (statewide, complaints included; MahaRERA does not answer
+GitHub's servers, so Maharashtra is crawled from your own computer), skipping anything already fetched within the
 crawler's own 90-day freshness window — so most weeks are cheap, not a full re-crawl.
 
 1. In the GitHub repo: Settings → Secrets and variables → Actions → New repository secret. Add:

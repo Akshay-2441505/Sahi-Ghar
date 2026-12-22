@@ -318,3 +318,30 @@ def test_crawl_karnataka_complaints_can_be_capped_and_resumed(monkeypatch, tmp_p
                 "--max-requests", "5", "--raw-store", str(tmp_path / "raw")])
     out = capsys.readouterr().out
     assert code == 0 and "request budget" in out and "run the same command again" in out
+
+
+def test_a_crawl_on_a_machine_without_the_stored_pages_fetches_them_again(monkeypatch, tmp_path, capsys, fake_site):
+    """The weekly GitHub job shares the database but not raw_store/, which exists only where a crawl once ran."""
+    setup_db(monkeypatch, tmp_path)
+    args = ["crawl", "--contact", "a@b.c", "--pincode", "411001", "--max-requests", "500"]
+    assert main([*args, "--raw-store", str(tmp_path / "raw")]) == 0
+    assert main([*args, "--raw-store", str(tmp_path / "another-machine")]) == 0
+
+
+@pytest.mark.parametrize("command", [["crawl", "--pincode", "411001"], ["crawl-karnataka"]])
+def test_an_unreachable_site_is_a_clear_message_not_a_crash(monkeypatch, tmp_path, capsys, command):
+    from sahighar.adapters.polite import FetchError
+
+    class Unreachable:
+        requests = 3
+
+        def __init__(self, *args, **kwargs): ...
+
+        def get(self, url):
+            raise FetchError(f"{url} failed after 3 attempts (ConnectTimeout: timed out)")
+
+    setup_db(monkeypatch, tmp_path)
+    monkeypatch.setattr("sahighar.cli.PoliteFetcher", Unreachable)
+    assert main([*command, "--contact", "a@b.c", "--raw-store", str(tmp_path / "raw")]) == 1
+    out = capsys.readouterr().out
+    assert "COULD NOT READ THE SITE" in out and "ConnectTimeout" in out and "promoter groups scored" in out

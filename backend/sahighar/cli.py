@@ -5,7 +5,7 @@
   MahaRERA's public pages, politely and in bounded runs:
     DATABASE_URL=... uv run python -m sahighar.cli crawl --contact you@example.com --pincode 411001
 
-Exit code: 0 finished (or stopped at its request budget: run again to continue), 1 some document failed to parse,
+Exit code: 0 finished (or stopped at its request budget: run again to continue), 1 some document failed to parse or a site did not answer,
 2 bad usage, 3 the site blocked the crawler (stop; do not retry for a while).
 """
 import argparse
@@ -19,7 +19,7 @@ from sahighar.adapters.file_import import FileImportAdapter
 from sahighar.adapters.application import CONTENT_TYPE as APPLICATION_CONTENT_TYPE
 from sahighar.adapters.karnataka_web import KarnatakaWebAdapter
 from sahighar.adapters.maharera_web import MahaReraWebAdapter
-from sahighar.adapters.polite import BlockedError, BudgetExhausted, PoliteFetcher
+from sahighar.adapters.polite import BlockedError, BudgetExhausted, FetchError, PoliteFetcher
 from sahighar.db.models import SourceDocument
 from sahighar.db.session import session_scope
 from sahighar.export import export_site
@@ -131,9 +131,16 @@ def _crawl(args) -> int:
         index_pages = dict(session.execute(select(SourceDocument.url, SourceDocument.store_key).where(
             SourceDocument.origin == MahaReraWebAdapter.origin, SourceDocument.parse_status == "ok",
             SourceDocument.kind.in_(["complaint_list", "project_list", "promoter_list"]), SourceDocument.fetched_at >= cutoff).order_by(SourceDocument.id)).all())
+
+        def stored(url: str) -> bytes | None:
+            try:
+                return store.get(index_pages[url]) if url in index_pages else None
+            except FileNotFoundError:  # the database is shared between machines (e.g. the weekly job), raw_store/ is not
+                return None
+
         adapter = MahaReraWebAdapter(fetcher, args.pincode or None, fresh.__contains__, args.max_list_pages,
                                      args.max_promoter_pages, args.max_complaint_pages,
-                                     stored=lambda url: store.get(index_pages[url]) if url in index_pages else None)
+                                     stored=stored)
         stopped = None
         try:
             run_ingest(adapter, session, store, max_failure_rate=1.0)
@@ -141,11 +148,15 @@ def _crawl(args) -> int:
             stopped = "budget"
         except BlockedError as error:
             stopped = f"blocked: {error}"
+        except FetchError as error:
+            stopped = f"unreachable: {error}"
         if adapter.complaint_index_complete:  # only a complete scan lets "no complaints found" mean anything
             set_coverage(session, f"complaints:{adapter.state}", True)
         print(f"{fetcher.requests} requests")
         if stopped == "budget":
             print(f"stopped at the request budget ({args.max_requests}). Everything fetched is saved; run the same command again to continue.")
+        elif stopped and stopped.startswith("unreachable: "):
+            print(f"COULD NOT READ THE SITE: {stopped.removeprefix('unreachable: ')}. Everything fetched is saved.")
         elif stopped:
             print(f"BLOCKED: {stopped.removeprefix('blocked: ')}. Stopped for good. Do not retry for at least a day, and do not try to get around it.")
         for note in adapter.skipped:
@@ -155,7 +166,9 @@ def _crawl(args) -> int:
         for doc in failed:
             print(f"  FAILED {doc.url}: {doc.parse_error}")
         print(f"{refresh(session)} promoter groups scored")
-    return 3 if stopped and stopped != "budget" else (1 if failed else 0)
+    if stopped and stopped.startswith("blocked"):
+        return 3
+    return 1 if failed or (stopped and stopped != "budget") else 0
 
 
 def _crawl_karnataka(args) -> int:
@@ -178,11 +191,15 @@ def _crawl_karnataka(args) -> int:
             stopped = "budget"
         except BlockedError as error:
             stopped = f"blocked: {error}"
+        except FetchError as error:
+            stopped = f"unreachable: {error}"
         if adapter.complaint_scan_complete:  # only a complete scan lets "no complaints found" mean anything
             set_coverage(session, "complaints:KA", True)
         print(f"{fetcher.requests} requests")
         if stopped == "budget":
             print(f"stopped at the request budget ({args.max_requests}). Everything fetched is saved; run the same command again to continue.")
+        elif stopped and stopped.startswith("unreachable: "):
+            print(f"COULD NOT READ THE SITE: {stopped.removeprefix('unreachable: ')}. Everything fetched is saved.")
         elif stopped:
             print(f"BLOCKED: {stopped.removeprefix('blocked: ')}. Stopped for good. Do not retry for at least a day, and do not try to get around it.")
         for note in adapter.skipped:
@@ -192,7 +209,9 @@ def _crawl_karnataka(args) -> int:
         for doc in failed:
             print(f"  FAILED {doc.url}: {doc.parse_error}")
         print(f"{refresh(session)} promoter groups scored")
-    return 3 if stopped and stopped != "budget" else (1 if failed else 0)
+    if stopped and stopped.startswith("blocked"):
+        return 3
+    return 1 if failed or (stopped and stopped != "budget") else 0
 
 
 def _reparse(args) -> int:

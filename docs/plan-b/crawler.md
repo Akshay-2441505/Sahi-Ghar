@@ -129,7 +129,7 @@ Complaints are now collected (560 requests, 27 minutes). All 16 builders have a 
 - **Promoter identity is the promoter's name** (case, spacing and punctuation ignored) because the public list gives no promoter id. "Pvt Ltd" and "Private Limited" are different promoters here on purpose; merging is grouping's job, and it says "possibly related". Two unrelated promoters with the same name would be merged.
 - A capped portfolio or a trial scope gives **partial data for some builders**. Do not read scores from a trial as real.
 - Complaints are matched by promoter name; a name spelled differently on the complaint pages will not match.
-- Not scheduled: a run happens when you run it, on your machine. A weekly job needs somewhere to run (a small server, or a GitHub Actions runner once you give a repository; GitHub's servers might be blocked, which is untested).
+- Not scheduled: a run happens when you run it, on your machine. A weekly job needs somewhere to run (a small server, or a GitHub Actions runner once you give a repository; GitHub's servers cannot reach MahaRERA: every request timed out in the 2026-12-22 run, so the weekly GitHub job covers Karnataka only).
 - The site can change. When it does, the parser tests fail first; fix the parser and run `reparse`.
 
 ## If the crawler is blocked
