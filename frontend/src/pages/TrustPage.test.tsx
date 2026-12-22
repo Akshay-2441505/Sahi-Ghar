@@ -4,8 +4,7 @@ import type { ProjectPayload } from '../api'
 import { TrustPageView } from './TrustPage'
 
 const data: ProjectPayload = {
-  project: { id: 1, state: 'MH', name: 'Shree Heights', rera_reg_no: 'MH-1', city: 'Pune', locality: null,
-    registration_end_date: '2022-01-01', extended_end_date: null, promoter_name: 'Shree Realty LLP', source_document_id: 1 },
+  project: { id: 1, state: 'MH', name: 'Shree Heights', rera_reg_no: 'MH-1', city: 'Pune', promoter_name: 'Shree Realty LLP', group: 1 },
   data_as_of: '2026-09-01T00:00:00',
   score_computed_at: '2026-09-01T00:00:00',
   score: {

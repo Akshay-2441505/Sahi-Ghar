@@ -29,9 +29,8 @@ Deploy in this order — each step needs something from the one before it.
    - `SAHIGHAR_PII_KEY` — any long random string (e.g. `openssl rand -hex 32`). Keep it — losing it makes
      existing tokenized PAN/name matches unrecoverable, and it must stay the same value forever, including in CI.
 4. Deploy. Once live, note the URL Render gives you, e.g. `https://sahighar-api.onrender.com`.
-5. **Free-tier tradeoff**: this service sleeps after 15 minutes with no requests and takes ~30-60s to wake up on
-   the next one. Fine for a low-traffic public tool; if that's annoying, Fly.io's free allowance avoids the
-   sleep but wants a card on file.
+5. This service sleeps after 15 minutes with no requests and takes ~30-60s to wake up. Visitors never notice: the
+   website reads static files from Vercel (`frontend/public/data/`, written by `sahighar.cli export`), not this API.
 
 ## 3. Frontend: Vercel
 
@@ -42,7 +41,7 @@ Deploy in this order — each step needs something from the one before it.
 3. **Root Directory**: set it to `frontend` in the import screen (Vercel can't read this from a config file
    before it knows where to look) — everything else (`npm run build`, output `dist`) is already in
    `frontend/vercel.json`.
-4. Deploy. Vercel now serves the built React app and transparently proxies any `/api/*` request to your Render
+4. Deploy. Vercel now serves the built React app and its data files. It also proxies any `/api/*` request to your Render
    backend server-side — the browser only ever talks to your Vercel domain, so there's no CORS to configure.
 5. Every push to your default branch redeploys automatically, on both Vercel and Render.
 
@@ -57,9 +56,11 @@ crawler's own 90-day freshness window — so most weeks are cheap, not a full re
    - `SAHIGHAR_PII_KEY` — the **exact same value** you set on Render. It must match, or newly tokenized PANs
      won't link up with ones already in the database.
    - `SAHIGHAR_CONTACT` — an email or URL the crawler puts in its User-Agent, so a site owner can reach you.
-2. That's it — it runs Mondays at 03:00 UTC, and you can trigger it manually anytime from the Actions tab
+2. After crawling, the job exports the site's data files and commits them, which makes Vercel redeploy.
+3. That's it — it runs Mondays at 03:00 UTC, and you can trigger it manually anytime from the Actions tab
    ("Run workflow").
-3. If your repo is private, GitHub Actions gives 2,000 free minutes/month; this job's worst case is roughly
+4. GitHub disables scheduled jobs after 60 days without a commit; re-enable it from the Actions tab if that happens.
+5. If your repo is private, GitHub Actions gives 2,000 free minutes/month; this job's worst case is roughly
    3-4 hours a week, comfortably inside that. Public repos get unlimited free minutes.
 
 ## What doesn't need hosting

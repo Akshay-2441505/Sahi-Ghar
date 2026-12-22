@@ -22,6 +22,7 @@ from sahighar.adapters.maharera_web import MahaReraWebAdapter
 from sahighar.adapters.polite import BlockedError, BudgetExhausted, PoliteFetcher
 from sahighar.db.models import SourceDocument
 from sahighar.db.session import session_scope
+from sahighar.export import export_site
 from sahighar.ingest.coverage import set_coverage
 from sahighar.ingest.runner import reparse_all, run_ingest
 from sahighar.privacy import PrivacyKeyMissing, tokenize
@@ -62,7 +63,13 @@ def main(argv: list[str] | None = None) -> int:
     reparse = sub.add_parser("reparse", help="re-run the parsers over stored pages (no network), e.g. after a parser fix")
     reparse.add_argument("--origin", choices=["maharera-web", "karnataka-web", "file-import"], required=True)
     reparse.add_argument("--raw-store", default="raw_store")
+    export = sub.add_parser("export", help="write the website's static data files (what visitors actually load)")
+    export.add_argument("folder", nargs="?", default="../frontend/public/data")
     args = parser.parse_args(argv)
+    if args.command == "export":
+        with session_scope() as session:
+            print(f"{export_site(session, Path(args.folder))} projects exported to {args.folder}")
+        return 0
     if args.command == "crawl":
         return _crawl(args)
     if args.command == "crawl-karnataka":

@@ -4,6 +4,9 @@ on:
     - cron: '0 3 * * 1' # Mondays 03:00 UTC
   workflow_dispatch: {}
 
+permissions:
+  contents: write # to commit the refreshed site data
+
 jobs:
   crawl:
     runs-on: ubuntu-latest
@@ -37,3 +40,16 @@ jobs:
           SAHIGHAR_PII_KEY: ${{ secrets.SAHIGHAR_PII_KEY }}
           SAHIGHAR_CONTACT: ${{ secrets.SAHIGHAR_CONTACT }}
         run: uv run python -m sahighar.cli crawl-karnataka --complaints --max-requests 2100
+
+      # Visitors load these static files, never the database. Committing them makes Vercel redeploy with the new data.
+      # Runs even if a crawl step failed: whatever was saved before the failure is still worth publishing.
+      - name: Publish the site's data
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          uv run python -m sahighar.cli export
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../frontend/public/data
+          git diff --cached --quiet || { git commit -m "Refresh site data" && git push; }

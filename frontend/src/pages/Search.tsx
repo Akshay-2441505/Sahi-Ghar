@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { MagnifyingGlass, CheckCircle, WarningCircle, X } from '@phosphor-icons/react'
-import { getCoverage, searchProjects, type CoverageState, type SearchResult, type TopBuilder } from '../api'
+import { getCoverage, loadProjects, searchProjects, type CoverageState, type SearchResult, type TopBuilder } from '../api'
 
 const STATE_THUMBNAILS: Record<string, string> = {
   MH: 'https://images.unsplash.com/photo-1553064483-f10fe837615f?w=200&q=70&auto=format&fit=crop',
@@ -87,6 +87,8 @@ export default function Search() {
   const inputRef = useRef<HTMLInputElement>(null)
   const latestSearch = useRef(0)
 
+  useEffect(() => { loadProjects().catch(() => {}) }, []) // warm the index; a real search reports any failure
+
   useEffect(() => {
     if (!error) return
     const timer = setTimeout(() => setError(null), 6000)
@@ -146,6 +148,9 @@ export default function Search() {
       <section className="relative -mx-4 overflow-hidden sm:-mx-[calc((100vw-100%)/2)]">
         <img
           src="https://images.unsplash.com/photo-1553064483-f10fe837615f?w=1600&q=75&auto=format&fit=crop"
+          srcSet="https://images.unsplash.com/photo-1553064483-f10fe837615f?w=800&q=75&auto=format&fit=crop 800w, https://images.unsplash.com/photo-1553064483-f10fe837615f?w=1600&q=75&auto=format&fit=crop 1600w"
+          sizes="100vw"
+          fetchPriority="high"
           alt=""
           className="absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: '50% 55%' }}

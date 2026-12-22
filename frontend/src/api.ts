@@ -89,18 +89,7 @@ export type RelatedItem = {
 }
 
 export type ProjectPayload = {
-  project: {
-    id: number
-    state: string
-    name: string
-    rera_reg_no: string
-    city: string | null
-    locality: string | null
-    registration_end_date: string | null
-    extended_end_date: string | null
-    promoter_name: string
-    source_document_id: number
-  }
+  project: SearchResult
   data_as_of: string | null
   score_computed_at: string | null
   score: Score | null
@@ -122,17 +111,39 @@ export type SearchResult = {
   rera_reg_no: string
   city: string | null
   promoter_name: string
+  group: number
 }
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(`/api${path}`)
-  if (!response.ok) throw new Error(response.status === 404 ? 'Not found' : `Request failed (${response.status})`)
-  return response.json()
+// All data is static JSON built by `sahighar.cli export` and served from the CDN: no server or database to wake up.
+const cache = new Map<string, Promise<unknown>>()
+
+function get<T>(path: string): Promise<T> {
+  let pending = cache.get(path) as Promise<T> | undefined
+  if (!pending) {
+    pending = fetch(`/data/${path}.json`).then((response) => {
+      if (!response.ok) throw new Error(response.status === 404 ? 'Not found' : `Request failed (${response.status})`)
+      return response.json()
+    })
+    pending.catch(() => cache.delete(path)) // a failed load can be retried
+    cache.set(path, pending)
+  }
+  return pending
 }
 
-export const searchProjects = (q: string) =>
-  get<{ projects: SearchResult[] }>(`/search?q=${encodeURIComponent(q)}`).then((r) => r.projects)
+/** Every project, in search order. Called early (before anyone types) so the first search is instant. */
+export const loadProjects = () => get<{ projects: SearchResult[] }>('search').then((r) => r.projects)
 
-export const getProject = (id: string) => get<ProjectPayload>(`/projects/${encodeURIComponent(id)}`)
+export async function searchProjects(q: string): Promise<SearchResult[]> {
+  const needle = q.toLowerCase()
+  const matches = (await loadProjects()).filter((p) =>
+    [p.name, p.rera_reg_no, p.promoter_name].some((text) => text.toLowerCase().includes(needle)))
+  return matches.slice(0, 25)
+}
 
-export const getCoverage = () => get<{ states: CoverageState[] }>('/coverage').then((r) => r.states)
+export async function getProject(id: string): Promise<ProjectPayload> {
+  const project = (await loadProjects()).find((p) => String(p.id) === id)
+  if (!project) throw new Error('Not found')
+  return { project, ...(await get<Omit<ProjectPayload, 'project'>>(`groups/${project.group}`)) }
+}
+
+export const getCoverage = () => get<{ states: CoverageState[] }>('coverage').then((r) => r.states)

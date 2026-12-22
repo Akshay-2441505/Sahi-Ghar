@@ -20,8 +20,8 @@ function mockFetch(url: string) {
     ok: true,
     json: async () => ({
       projects: [
-        { id: 1, state: 'MH', name: 'Shree Heights', rera_reg_no: 'P1', city: 'Pune', promoter_id: 1, promoter_name: 'Shree Realty' },
-        { id: 2, state: 'KA', name: 'Casagrand Meridian', rera_reg_no: 'PRM/KA/1', city: 'Bengaluru Urban', promoter_id: 2, promoter_name: 'Casa Grande' },
+        { id: 1, state: 'MH', name: 'Shree Heights', rera_reg_no: 'P1', city: 'Pune', promoter_name: 'Shree Realty', group: 1 },
+        { id: 2, state: 'KA', name: 'Casagrand Meridian', rera_reg_no: 'PRM/KA/1', city: 'Bengaluru Urban', promoter_name: 'Casa Grande', group: 2 },
       ],
     }),
   }

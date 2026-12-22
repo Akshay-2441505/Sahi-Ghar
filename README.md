@@ -11,9 +11,8 @@ Data path: MahaRERA's open public pages, read politely by a bounded crawler that
     export DATABASE_URL=postgresql+psycopg://postgres:dev@localhost:5433/sahighar
     uv run alembic upgrade head
     uv run python -m tests.seed_demo          # loads fixture data (dev only)
-    uv run uvicorn sahighar.api.main:app --port 8010
-    # in another terminal
-    cd frontend && npm install && npm run dev
+    uv run python -m sahighar.cli export      # what the site shows; overwrites the committed real data, so do not commit fixtures
+    cd ../frontend && npm install && npm run dev
 
 ## Load real data
 
@@ -21,6 +20,13 @@ Crawl MahaRERA's public pages (bounded, resumable; see `docs/plan-b/crawler.md`)
 
     cd backend
     uv run python -m sahighar.cli crawl --contact you@example.com --pincode 411001 --max-list-pages 2 --max-promoter-pages 1 --max-requests 250
+
+## Publish data to the website
+
+The site reads only the static files in `frontend/public/data/` (served from Vercel's CDN, so nothing has to wake up). After loading data, regenerate them, then commit and push:
+
+    cd backend
+    uv run python -m sahighar.cli export
 
 ## Import data files
 
