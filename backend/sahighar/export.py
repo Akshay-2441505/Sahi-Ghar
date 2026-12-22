@@ -24,7 +24,8 @@ def _in_memory_copy(session: Session) -> Session:
 
 
 def export_site(session: Session, folder: Path) -> int:
-    """coverage.json, search.json (every project, in search order) and one groups/<key>.json per promoter group.
+    """coverage.json, search.json (every project, in search order), projects/<id // 100>.json (the same rows by id)
+    and one groups/<key>.json per promoter group.
 
     Projects of one group share the same trust payload, so it is stored once; `group` in search.json says which file.
     Returns the number of projects exported.
@@ -55,7 +56,15 @@ def export_site(session: Session, folder: Path) -> int:
         if int(old.stem) not in wanted:
             old.unlink()
     write(folder / "coverage.json", coverage(session))
-    write(folder / "search.json", {"projects": [
+    listing = [
         {"id": p.id, "state": p.state, "name": p.name, "rera_reg_no": p.rera_reg_no, "city": p.city,
-         "promoter_name": name, "group": key[p.promoter_id]} for p, name in rows]})
+         "promoter_name": name, "group": key[p.promoter_id]} for p, name in rows]
+    write(folder / "search.json", {"projects": listing})
+    # The same rows, 100 ids to a file, so opening a project link does not download the whole search list first.
+    shards: dict[int, dict] = {}
+    for row in sorted(listing, key=lambda row: row["id"]):
+        shards.setdefault(row["id"] // 100, {})[row["id"]] = row
+    (folder / "projects").mkdir(exist_ok=True)
+    for n, shard in shards.items():
+        write(folder / "projects" / f"{n}.json", shard)
     return len(rows)

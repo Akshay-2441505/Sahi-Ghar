@@ -141,7 +141,8 @@ export async function searchProjects(q: string): Promise<SearchResult[]> {
 }
 
 export async function getProject(id: string): Promise<ProjectPayload> {
-  const project = (await loadProjects()).find((p) => String(p.id) === id)
+  if (!/^\d+$/.test(id)) throw new Error('Not found')
+  const project = (await get<Record<string, SearchResult>>(`projects/${Math.floor(Number(id) / 100)}`))[id]
   if (!project) throw new Error('Not found')
   return { project, ...(await get<Omit<ProjectPayload, 'project'>>(`groups/${project.group}`)) }
 }

@@ -20,6 +20,7 @@ def test_export_says_exactly_what_the_api_says(client, session, tmp_path):  # no
         api = client.get(f"/projects/{row['id']}").json()
         project = api.pop("project")
         assert load(f"groups/{row['group']}.json") == api
+        assert load(f"projects/{row['id'] // 100}.json")[str(row["id"])] == row
         assert all(project[k] == row[k] for k in row if k != "group")
     assert not (tmp_path / "groups" / "9999.json").exists()
 
